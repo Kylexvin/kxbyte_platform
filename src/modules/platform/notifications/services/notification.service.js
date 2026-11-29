@@ -4,6 +4,59 @@ import notificationDb from '../db/notification.db.js';
 import orgDb from '../../organizations/db/org.db.js';
 import { sendNotificationEmail } from '../../email/index.js';
 import pushService from './push.service.js';
+import prisma from '../../../../database/postgres/prisma.js';
+
+// ============================================================
+// ADMIN FAN-OUT
+// ============================================================
+//
+// Sends a notification to every active KXBYTE platform admin.
+// Channel IN_APP also triggers an email (per the existing service).
+// Returns an array of created notifications.
+
+const sendToAllPlatformAdmins = async (data) => {
+  const kxbyte = await orgDb.findOrganizationBySlug('kxbyte');
+  if (!kxbyte) {
+    console.error('[notifications] kxbyte org missing, cannot fan out');
+    return [];
+  }
+
+  const memberships = await orgDb.findMembershipsByOrganization(kxbyte.id);
+
+  const adminUserIds = [];
+  for (const m of memberships) {
+    if (!m.isActive || !m.userId) continue;
+    // Owner is always admin
+    if (kxbyte.ownerId === m.userId) {
+      adminUserIds.push(m.userId);
+      continue;
+    }
+    // Otherwise must have platform_admin role
+    if (m.roleId) {
+      const role = await prisma.role.findUnique({
+        where: { id: m.roleId },
+        select: { name: true },
+      });
+      if (role?.name === 'platform_admin') adminUserIds.push(m.userId);
+    }
+  }
+
+  if (adminUserIds.length === 0) {
+    console.warn('[notifications] no platform admins to notify');
+    return [];
+  }
+
+  const results = [];
+  for (const userId of adminUserIds) {
+    try {
+      const n = await send({ ...data, userId });
+      results.push(n);
+    } catch (err) {
+      console.error(`[notifications] fan-out failed for ${userId}:`, err.message);
+    }
+  }
+  return results;
+};
 
 const send = async (data) => {
   const {
@@ -101,6 +154,7 @@ const getUnreadCount = async (userId, productKey) => {
 };
 
 export default {
+  sendToAllPlatformAdmins,
   send,
   getNotifications,
   getNotification,

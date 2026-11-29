@@ -112,6 +112,29 @@ const createTicket = async (userId, organizationId, data) => {
     }
   }
 
+  // Notify platform admins (in-app + email)
+  try {
+    await notifications.sendToAllPlatformAdmins({
+      organizationId,
+      type: 'ADMIN_TICKET_CREATED',
+      title: 'New support ticket',
+      message: `${ticket.title} — ${organization.name}`,
+      channel: 'IN_APP',
+      resource: 'support_ticket',
+      resourceId: ticket.id,
+      metadata: {
+        priority: ticket.priority,
+        productKey: ticket.productKey,
+        category: category.name,
+        actorUserId: userId,
+        link: `${process.env.ADMIN_FRONTEND_URL || 'http://localhost:3000'}/support/${ticket.id}`,
+        buttonText: 'View ticket',
+      },
+    });
+  } catch (err) {
+    console.error('[support] admin notification failed:', err.message);
+  }
+
   return ticket;
 };
 

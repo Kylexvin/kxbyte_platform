@@ -389,6 +389,30 @@ const activateProductUnlocked = async (organizationId, userId, productKey, verti
     }
   }
 
+  // Notify platform admins (in-app + email)
+  try {
+    const { default: notifications } = await import('../../notifications/index.js');
+    await notifications.sendToAllPlatformAdmins({
+      organizationId: organization.id,
+      type: 'ADMIN_PRODUCT_ACTIVATED',
+      title: 'Product activated',
+      message: `${organization.name} activated ${product.name}${vertical !== 'retail' ? ` (${vertical})` : ''}.`,
+      channel: 'IN_APP',
+      resource: 'organization',
+      resourceId: organization.id,
+      metadata: {
+        productKey: product.key,
+        productName: product.name,
+        vertical,
+        actorUserId: userId,
+        link: `${process.env.ADMIN_FRONTEND_URL || 'http://localhost:3000'}/organizations/${organization.id}`,
+        buttonText: 'View organization',
+      },
+    });
+  } catch (err) {
+    console.error('[products] admin notification failed:', err.message);
+  }
+
   const response = await buildResponse(resultOrgProductId);
   sendActivationEmail({ userId, organization, response });
   return response;

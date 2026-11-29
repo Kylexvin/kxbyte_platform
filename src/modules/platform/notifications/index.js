@@ -11,6 +11,7 @@ export default {
   register,
   send: notificationService.send,
   getNotifications: notificationService.getNotifications,
+  sendToAllPlatformAdmins: notificationService.sendToAllPlatformAdmins,
   getNotification: notificationService.getNotification,
   markAsRead: notificationService.markAsRead,
   markAllAsRead: notificationService.markAllAsRead,
