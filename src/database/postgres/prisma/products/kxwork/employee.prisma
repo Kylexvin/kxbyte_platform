@@ -1,0 +1,50 @@
+// src/database/postgres/prisma/products/kxwork/employee.prisma
+
+model KxWorkEmployee {
+  id                String   @id @default(uuid())
+
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  employeeNumber    String
+  firstName         String
+  lastName          String
+  email             String
+  phone             String?
+
+  employmentState   KxWorkEmploymentState @default(DRAFT)
+  dateJoined        DateTime?
+
+  departmentId      String?
+  department        KxWorkDepartment? @relation("EmployeePrimaryDepartment", fields: [departmentId], references: [id], onDelete: SetNull)
+
+  positionId        String?
+  position          KxWorkPosition? @relation(fields: [positionId], references: [id], onDelete: SetNull)
+
+  employmentTypeId  String?
+  employmentType    KxWorkEmploymentType? @relation(fields: [employmentTypeId], references: [id], onDelete: SetNull)
+
+  managerId         String?
+  manager           KxWorkEmployee?  @relation("EmployeeManager", fields: [managerId], references: [id], onDelete: SetNull)
+  reports           KxWorkEmployee[] @relation("EmployeeManager")
+
+  userId            String?
+  user              User?    @relation("EmployeeSuiteIdentity", fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  deletedAt         DateTime?
+
+  branchAssignments KxWorkEmployeeBranch[]
+  history           KxWorkEmploymentHistory[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, email])
+  @@unique([organizationId, employeeNumber])
+  @@index([organizationId])
+  @@index([organizationId, employmentState])
+  @@index([organizationId, departmentId])
+  @@index([organizationId, managerId])
+  @@index([organizationId, userId])
+  @@map("kxwork_employees")
+}

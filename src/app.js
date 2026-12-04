@@ -9,6 +9,7 @@ import session from 'express-session';
 import passport from './modules/platform/identity/config/passport.config.js';
 import platformPermissions from './modules/platform/permissions.js';
 import { seedSupportCategories } from './modules/platform/support/seed/categories.seed.js';
+import productService from './modules/platform/products/services/product.service.js';
 
 // ============================================================
 // PLATFORM MODULES
@@ -246,6 +247,11 @@ export async function initializeProducts() {
   await seedSupportCategories();
 
   for (const [key, product] of Object.entries(productRegistry)) {
+    if (key !== 'admin') {
+      await productService.registerProduct(product);
+      console.log(`Registered product row: ${product.name} (${key})`);
+    }
+
     if (product.permissions?.length) {
       await authorization.registerPermissions(key, product.permissions);
       console.log(`Registered ${product.permissions.length} permissions for ${product.name}`);

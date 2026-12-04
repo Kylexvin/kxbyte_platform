@@ -122,7 +122,45 @@ const createPharmacyConfig = async (data) => {
   return prisma.kxTillPharmacyConfig.create({ data });
 };
 
+const upsertProduct = async (data) => {
+  return prisma.product.upsert({
+    where: { key: data.key },
+    update: {
+      name: data.name,
+      version: data.version,
+      description: data.description ?? null,
+      icon: data.icon ?? null,
+      isActive: true,
+    },
+    create: {
+      key: data.key,
+      name: data.name,
+      version: data.version,
+      description: data.description ?? null,
+      icon: data.icon ?? null,
+      isActive: true,
+    },
+  });
+};
+
+const createProductIfMissing = async (data) => {
+  const existing = await prisma.product.findUnique({ where: { key: data.key } });
+  if (existing) return existing;
+  return prisma.product.create({
+    data: {
+      key: data.key,
+      name: data.name,
+      version: data.version ?? '1.0.0',
+      description: data.description ?? null,
+      icon: data.icon ?? null,
+      isActive: true,
+    },
+  });
+};
+
 export default {
+  upsertProduct,
+  createProductIfMissing,
   findAllProducts,
   findProductByKey,
   findProductById,

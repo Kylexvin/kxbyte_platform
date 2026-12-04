@@ -1,0 +1,21 @@
+// src/database/postgres/prisma/products/kxwork/employee-branch.prisma
+
+model KxWorkEmployeeBranch {
+  id             String   @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  employeeId     String
+  employee       KxWorkEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  branchId       String
+  branch         Branch   @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, employeeId, branchId])
+  @@index([organizationId, employeeId])
+  @@index([organizationId, branchId])
+  @@map("kxwork_employee_branches")
+}

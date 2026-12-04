@@ -1,0 +1,64 @@
+// src/database/postgres/prisma/products/kxwork/employment-history.prisma
+
+enum KxWorkEmploymentState {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  RESIGNED
+  TERMINATED
+  ARCHIVED
+}
+
+enum KxWorkHistoryChangeType {
+  HIRED
+  DEPARTMENT_CHANGED
+  POSITION_CHANGED
+  MANAGER_CHANGED
+  BRANCH_ASSIGNED
+  BRANCH_REMOVED
+  PROMOTED
+  SALARY_CHANGED
+  STATE_CHANGED
+  RESIGNED
+  TERMINATED
+  ARCHIVED
+}
+
+model KxWorkEmploymentHistory {
+  id                String   @id @default(uuid())
+
+  organizationId    String
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  employeeId        String
+  employee          KxWorkEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  changeType        KxWorkHistoryChangeType
+
+  employmentState   KxWorkEmploymentState?
+  departmentId      String?
+  positionId        String?
+  managerId         String?
+  branchId          String?
+  employmentTypeId  String?
+
+  salary            Decimal? @db.Decimal(12, 2)
+  currency          String   @default("KES")
+
+  effectiveFrom     DateTime
+  effectiveTo       DateTime?
+
+  reason            String?  @db.Text
+
+  actorId           String?
+  actor             User?    @relation("KxWorkHistoryActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  createdAt         DateTime @default(now())
+
+  @@unique([organizationId, id])
+  @@index([organizationId, employeeId, effectiveFrom], map: "kxwork_history_org_emp_from_idx")
+  @@index([organizationId, employeeId, effectiveTo],   map: "kxwork_history_org_emp_to_idx")
+  @@index([organizationId, changeType])
+  @@map("kxwork_employment_history")
+}
+

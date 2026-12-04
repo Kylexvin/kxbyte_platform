@@ -1,0 +1,36 @@
+// src/database/postgres/prisma/products/kxwork/department.prisma
+
+model KxWorkDepartment {
+  id             String   @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name           String
+  code           String?
+  description    String?  @db.Text
+
+  branchId       String?
+  branch         Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  parentId       String?
+  parent         KxWorkDepartment?  @relation("DepartmentHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children       KxWorkDepartment[] @relation("DepartmentHierarchy")
+
+  positions KxWorkPosition[]
+  employees KxWorkEmployee[] @relation("EmployeePrimaryDepartment")
+
+  isActive       Boolean  @default(true)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, code])
+  @@index([organizationId])
+  @@index([organizationId, isActive])
+  @@index([organizationId, branchId])
+  @@index([organizationId, parentId])
+  @@map("kxwork_departments")
+}

@@ -70,6 +70,9 @@ model User {
   leadAssignments         LeadAssignee[]
   assignedLeadAssignments LeadAssignee[] @relation("LeadAssigneeAssignedBy")
 
+  kxWorkHistoryActedEvents KxWorkEmploymentHistory[] @relation("KxWorkHistoryActor")
+  kxWorkEmployeeProfiles KxWorkEmployee[] @relation("EmployeeSuiteIdentity")
+
   ownedOnboardings       OrganizationOnboarding[] @relation("OnboardingOwner")
   completedOnboardingTasks OnboardingTask[] @relation("OnboardingTaskCompleter")
   assignedOnboardingTasks  OnboardingTask[] @relation("OnboardingTaskAssignee")
@@ -168,6 +171,13 @@ model Organization {
 
   onboardings      OrganizationOnboarding[]
   onboardingTasks  OnboardingTask[]
+
+  kxWorkDepartments KxWorkDepartment[]
+  kxWorkEmploymentTypes KxWorkEmploymentType[]
+  kxWorkPositions KxWorkPosition[]
+  kxWorkEmploymentHistories KxWorkEmploymentHistory[]
+  kxWorkEmployees        KxWorkEmployee[]
+  kxWorkEmployeeBranches KxWorkEmployeeBranch[]
 
   @@index([ownerId])
   @@index([isInternal])
@@ -1223,6 +1233,9 @@ model Branch {
 
   kxtillBranchSetting KxTillBranchSetting?
   kxtillShifts        KxTillShift[]
+
+  kxWorkDepartments KxWorkDepartment[]
+  kxWorkEmployeeBranches KxWorkEmployeeBranch[]
 
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt

@@ -497,7 +497,23 @@ const getProductActivationStatus = async (organizationId, userId, productKey) =>
   };
 };
 
+const registerProduct = async (product) => {
+  if (!product?.key) throw new Error('registerProduct requires product.key');
+  if (product.key === 'admin') return null; // internal, skip
+  return productDb.upsertProduct({
+    key: product.key,
+    name: product.name,
+    version: product.version ?? '1.0.0',
+    description: product.description ?? null,
+    icon: product.icon ?? null,
+  });
+};
+
+
+
 export default {
+  registerProduct,
+
   listAllProducts,
   getProductByKey,
   getOrganizationProducts,
