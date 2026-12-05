@@ -66,6 +66,39 @@ const permissions = [
     name: 'Delete Positions',
     description: 'Soft-delete positions',
   },
+  // ============================================================
+  // EMPLOYEES
+  // ============================================================
+  {
+    key: 'kxwork.employee.create',
+    name: 'Create Employees',
+    description: 'Create employee records',
+  },
+  {
+    key: 'kxwork.employee.view',
+    name: 'View Employees',
+    description: 'View employee records',
+  },
+  {
+    key: 'kxwork.employee.update',
+    name: 'Update Employees',
+    description: 'Modify employee records and state',
+  },
+  {
+    key: 'kxwork.employee.activate',
+    name: 'Activate Employees',
+    description: 'Activate a DRAFT employee',
+  },
+  {
+    key: 'kxwork.employee.linkUser',
+    name: 'Link Suite Identity',
+    description: 'Link employee to Suite identity',
+  },
+  {
+    key: 'kxwork.employee.branches',
+    name: 'Manage Employee Branches',
+    description: 'Assign employee branch access',
+  },
 ];
 
 export default permissions;

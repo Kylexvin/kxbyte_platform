@@ -2,25 +2,23 @@
 
 import prisma from '../../../../database/postgres/prisma.js';
 
-// ============================================================
-// EMPLOYMENT HISTORY
-// ============================================================
+export const STATE_CHANGE_TYPES = [
+  'CREATED',
+  'HIRED',
+  'STATE_CHANGED',
+  'RESIGNED',
+  'TERMINATED',
+  'ARCHIVED',
+];
 
 const appendHistory = async (data) => {
   return prisma.kxWorkEmploymentHistory.create({ data });
 };
 
 const findHistoryByEmployee = async (organizationId, employeeId, filters = {}) => {
-  const {
-    limit = 50,
-    offset = 0,
-    changeType,
-    from,
-    to,
-  } = filters;
+  const { limit = 50, offset = 0, changeType, from, to } = filters;
 
   const where = { organizationId, employeeId };
-
   if (changeType) where.changeType = changeType;
   if (from) where.effectiveFrom = { gte: new Date(from) };
   if (to) {
@@ -37,9 +35,7 @@ const findHistoryByEmployee = async (organizationId, employeeId, filters = {}) =
       skip: offset,
       take: limit,
       include: {
-        actor: {
-          select: { id: true, firstName: true, lastName: true },
-        },
+        actor: { select: { id: true, firstName: true, lastName: true } },
       },
     }),
     prisma.kxWorkEmploymentHistory.count({ where }),
@@ -48,32 +44,7 @@ const findHistoryByEmployee = async (organizationId, employeeId, filters = {}) =
   return { items, total, limit, offset };
 };
 
-const findCurrentSnapshot = async (organizationId, employeeId) => {
-  return prisma.kxWorkEmploymentHistory.findFirst({
-    where: {
-      organizationId,
-      employeeId,
-      effectiveTo: null,
-    },
-    orderBy: { effectiveFrom: 'desc' },
-  });
-};
-
-const closeCurrentSnapshot = async (organizationId, employeeId, effectiveTo) => {
-  const result = await prisma.kxWorkEmploymentHistory.updateMany({
-    where: {
-      organizationId,
-      employeeId,
-      effectiveTo: null,
-    },
-    data: { effectiveTo },
-  });
-  return result.count;
-};
-
 export default {
   appendHistory,
   findHistoryByEmployee,
-  findCurrentSnapshot,
-  closeCurrentSnapshot,
 };

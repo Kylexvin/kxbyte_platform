@@ -2,10 +2,6 @@
 
 import prisma from '../../../../database/postgres/prisma.js';
 
-// ============================================================
-// EMPLOYEE CRUD
-// ============================================================
-
 const createEmployee = async (data) => {
   return prisma.kxWorkEmployee.create({ data });
 };
@@ -18,27 +14,11 @@ const findEmployeeById = async (id, organizationId) => {
       position: { select: { id: true, name: true } },
       employmentType: { select: { id: true, name: true } },
       manager: {
-        select: {
-          id: true,
-          firstName: true,
-          lastName: true,
-          employeeNumber: true,
-        },
+        select: { id: true, firstName: true, lastName: true, employeeNumber: true },
       },
-      user: {
-        select: {
-          id: true,
-          email: true,
-          firstName: true,
-          lastName: true,
-        },
-      },
+      user: { select: { id: true, email: true, firstName: true, lastName: true } },
       branchAssignments: {
-        include: {
-          branch: {
-            select: { id: true, name: true, code: true },
-          },
-        },
+        include: { branch: { select: { id: true, name: true, code: true } } },
       },
     },
   });
@@ -65,10 +45,6 @@ const findByUserId = async (organizationId, userId) => {
   });
 };
 
-// ============================================================
-// EMPLOYEE LIST
-// ============================================================
-
 const findEmployeesByOrganization = async (organizationId, filters = {}) => {
   const {
     limit = 50,
@@ -85,9 +61,7 @@ const findEmployeesByOrganization = async (organizationId, filters = {}) => {
   } = filters;
 
   const where = { organizationId };
-
   if (!includeDeleted) where.deletedAt = null;
-
   if (departmentId !== undefined) where.departmentId = departmentId;
   if (positionId !== undefined) where.positionId = positionId;
   if (employmentTypeId !== undefined) where.employmentTypeId = employmentTypeId;
@@ -121,9 +95,7 @@ const findEmployeesByOrganization = async (organizationId, filters = {}) => {
         position: { select: { id: true, name: true } },
         employmentType: { select: { id: true, name: true } },
         branchAssignments: {
-          include: {
-            branch: { select: { id: true, name: true } },
-          },
+          include: { branch: { select: { id: true, name: true } } },
         },
       },
       orderBy: [
@@ -140,26 +112,16 @@ const findEmployeesByOrganization = async (organizationId, filters = {}) => {
   return { items, total, limit, offset };
 };
 
-// ============================================================
-// EMPLOYEE UPDATE
-// ============================================================
-
 const updateEmployee = async (id, organizationId, data) => {
   const result = await prisma.kxWorkEmployee.updateMany({
     where: { id, organizationId, deletedAt: null },
     data,
   });
-
   if (result.count === 0) return null;
-
   return prisma.kxWorkEmployee.findFirst({
     where: { id, organizationId, deletedAt: null },
   });
 };
-
-// ============================================================
-// MANAGER CHAIN (cycle detection)
-// ============================================================
 
 const findManagerChain = async (employeeId, organizationId) => {
   const chain = [];
@@ -188,54 +150,6 @@ const findManagerChain = async (employeeId, organizationId) => {
   return { chain, cycleDetected: false, brokenManagerId: null };
 };
 
-// ============================================================
-// EMPLOYEE BRANCH ASSIGNMENTS
-// ============================================================
-
-const replaceEmployeeBranches = async (employeeId, organizationId, branchIds) => {
-  return prisma.$transaction(async (tx) => {
-    const employee = await tx.kxWorkEmployee.findFirst({
-      where: {
-        id: employeeId,
-        organizationId,
-        deletedAt: null,
-      },
-      select: { id: true },
-    });
-
-    if (!employee) return null;
-
-    await tx.kxWorkEmployeeBranch.deleteMany({
-      where: { employeeId },
-    });
-
-    const uniqueBranchIds = [...new Set(branchIds)];
-
-    if (uniqueBranchIds.length > 0) {
-      await tx.kxWorkEmployeeBranch.createMany({
-        data: uniqueBranchIds.map((branchId) => ({
-          organizationId,
-          employeeId,
-          branchId,
-        })),
-      });
-    }
-
-    return tx.kxWorkEmployeeBranch.findMany({
-      where: { employeeId },
-      include: {
-        branch: {
-          select: { id: true, name: true, code: true },
-        },
-      },
-    });
-  });
-};
-
-// ============================================================
-// EXPORTS
-// ============================================================
-
 export default {
   createEmployee,
   findEmployeeById,
@@ -245,5 +159,4 @@ export default {
   findEmployeesByOrganization,
   updateEmployee,
   findManagerChain,
-  replaceEmployeeBranches,
 };

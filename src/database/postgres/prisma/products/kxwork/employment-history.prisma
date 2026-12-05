@@ -10,6 +10,7 @@ enum KxWorkEmploymentState {
 }
 
 enum KxWorkHistoryChangeType {
+  CREATED
   HIRED
   DEPARTMENT_CHANGED
   POSITION_CHANGED

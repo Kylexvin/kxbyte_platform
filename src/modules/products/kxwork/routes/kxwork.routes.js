@@ -6,6 +6,7 @@ import subscriptionMiddleware from '../../../platform/subscriptions/middleware/s
 import departmentController from '../controllers/department.controller.js';
 import employmentTypeController from '../controllers/employment-type.controller.js';
 import positionController from '../controllers/position.controller.js';
+import employeeController from '../controllers/employee.controller.js';
 
 const router = express.Router({ mergeParams: true });
 
@@ -35,6 +36,17 @@ router.get('/ping', guard, (req, res) => {
 // EMPLOYEES
 // ============================================================
 
+router.post('/employees', guard, employeeController.createEmployee);
+router.get('/employees', guard, employeeController.listEmployees);
+router.get('/employees/:employeeId', guard, employeeController.getEmployee);
+router.patch('/employees/:employeeId', guard, employeeController.updateEmployee);
+router.get('/employees/:employeeId/history', guard, employeeController.getHistory);
+router.post('/employees/:employeeId/activate', guard, employeeController.activateEmployee);
+router.patch('/employees/:employeeId/state', guard, employeeController.transitionState);
+router.put('/employees/:employeeId/linkUser', guard, employeeController.linkUser);
+router.put('/employees/:employeeId/branches', guard, employeeController.replaceBranches);
+
+
 // ============================================================
 // DEPARTMENTS
 // ============================================================
@@ -58,6 +70,8 @@ router.get('/positions', guard, positionController.listPositions);
 router.get('/positions/:positionId', guard, positionController.getPosition);
 router.patch('/positions/:positionId', guard, positionController.updatePosition);
 router.delete('/positions/:positionId', guard, positionController.deletePosition);
+
+
 // ============================================================
 // EMPLOYMENT TYPES
 // ============================================================
@@ -66,6 +80,8 @@ router.post('/employment-types', guard, employmentTypeController.createEmploymen
 router.get('/employment-types', guard, employmentTypeController.listEmploymentTypes);
 router.get('/employment-types/:employmentTypeId', guard, employmentTypeController.getEmploymentType);
 router.patch('/employment-types/:employmentTypeId', guard, employmentTypeController.updateEmploymentType);
+
+
 // ============================================================
 // ASSIGNMENTS
 // ============================================================
