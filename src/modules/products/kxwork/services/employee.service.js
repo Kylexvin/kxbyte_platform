@@ -6,9 +6,12 @@ import employmentHistoryDb from '../db/employment-history.db.js';
 import departmentDb from '../db/department.db.js';
 import positionDb from '../db/position.db.js';
 import employmentTypeDb from '../db/employment-type.db.js';
+import linkingService from './employee-linking.service.js';
 import orgDb from '../../../platform/organizations/db/org.db.js';
 import audit from '../../../platform/audit/index.js';
 import prisma from '../../../../database/postgres/prisma.js';
+import invitationService from '../../../platform/organizations/services/invitation.service.js';
+import roleDb from '../../../platform/authorization/db/role.db.js';
 
 // ============================================================
 // STATE MACHINE
@@ -202,8 +205,63 @@ const createEmployee = async (userId, organizationId, payload) => {
     metadata: { employeeNumber, email },
   });
 
+  // Auto-link: if this email already belongs to an org member, link now.
+  try {
+    const linkResult = await linkingService.tryLinkForEmployee(organizationId, employee);
+    if (linkResult.status === 'linked') {
+      console.log(`[KxWork] Employee ${linkResult.employeeId} auto-linked to a Suite user`);
+    }
+  } catch (err) {
+    console.error('[KxWork] Auto-link on create failed:', err.message);
+  }
+
   return employeeDb.findEmployeeById(employee.id, organizationId);
 };
+
+// ============================================================
+// INVITE EMPLOYEE TO SUITE
+// ============================================================
+
+const inviteEmployee = async (userId, organizationId, employeeId, payload = {}) => {
+  await requireMembership(userId, organizationId);
+
+  const emp = await employeeDb.findEmployeeById(employeeId, organizationId);
+  if (!emp) throw new Error('Employee not found');
+  if (emp.userId) throw new Error('Employee is already linked to a user');
+  if (!emp.email) throw new Error('Employee has no email');
+  if (['RESIGNED', 'TERMINATED', 'ARCHIVED'].includes(emp.employmentState)) {
+    throw new Error('Cannot invite an employee who has left');
+  }
+
+  let roleId = null;
+  if (payload.roleId) {
+    const role = await roleDb.findRoleById(payload.roleId);
+    if (!role || (role.organizationId && role.organizationId !== organizationId)) {
+      throw new Error('Role not found in this organization');
+    }
+    roleId = role.id;
+  }
+
+  const branchIds = payload.branchIds?.length
+    ? await validateBranchIds(payload.branchIds, organizationId)
+    : [];
+
+  const invitation = await invitationService.sendInvitation(
+    userId, organizationId, emp.email, roleId, branchIds
+  );
+
+  await audit.log({
+    organizationId,
+    userId,
+    action: 'KXWORK_EMPLOYEE_INVITED',
+    resource: 'employee',
+    resourceId: employeeId,
+    metadata: { email: emp.email, roleId, invitationId: invitation.id },
+  });
+
+  return invitation;
+};
+
 
 // ============================================================
 // READ
@@ -276,6 +334,15 @@ const updateProfile = async (userId, organizationId, employeeId, payload) => {
     resourceId: employeeId,
     metadata: { updatedFields: Object.keys(data) },
   });
+
+  // If email changed on an unlinked employee, re-check for a match.
+  if (data.email && !existing.userId) {
+    try {
+      await linkingService.tryLinkForEmployee(organizationId, updated);
+    } catch (err) {
+      console.error('[KxWork] Auto-link on email change failed:', err.message);
+    }
+  }
 
   return employeeDb.findEmployeeById(employeeId, organizationId);
 };
@@ -567,6 +634,7 @@ const replaceBranches = async (userId, organizationId, employeeId, payload) => {
 
 export default {
   createEmployee,
+  inviteEmployee,
   getEmployee,
   listEmployees,
   getHistory,

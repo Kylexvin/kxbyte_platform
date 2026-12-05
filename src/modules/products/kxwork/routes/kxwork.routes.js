@@ -37,6 +37,7 @@ router.get('/ping', guard, (req, res) => {
 // ============================================================
 
 router.post('/employees', guard, employeeController.createEmployee);
+router.post('/employees/:employeeId/invite', guard, employeeController.inviteEmployee);
 router.get('/employees', guard, employeeController.listEmployees);
 router.get('/employees/:employeeId', guard, employeeController.getEmployee);
 router.patch('/employees/:employeeId', guard, employeeController.updateEmployee);

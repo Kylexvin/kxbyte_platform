@@ -6,6 +6,7 @@ import orgDb from '../db/org.db.js';
 import branchDb from '../../branches/db/branch.db.js';
 import { sendInvitationEmail } from '../../email/index.js';
 import audit from '../../audit/index.js';
+import { memberEvents } from '../../events/member.events.js';
 
 const INVITATION_EXPIRY_DAYS = 7;
 
@@ -125,6 +126,13 @@ const acceptInvitation = async (token, userId) => {
       roleId: invitation.roleId,
       branchIds: invitation.branchIds ?? [],
     },
+  });
+
+    memberEvents.emit('member.joined', {
+    organizationId: invitation.organizationId,
+    userId,
+    membershipId: membership.id,
+    email: invitation.email,
   });
 
   return {

@@ -112,6 +112,53 @@ const createEmployee = async (req, res) => {
 };
 
 // ============================================================
+// INVITE EMPLOYEE
+// ============================================================
+
+const inviteEmployee = async (req, res) => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    const { organizationId, employeeId } = req.params;
+
+    const hasPermission = await authorizationService.checkPermission(
+      userId, organizationId, 'kxwork.employee.invite'
+    );
+    if (!hasPermission) {
+      return res.status(403).json({ error: 'You do not have permission to invite employees' });
+    }
+
+    const invitation = await employeeService.inviteEmployee(
+      userId, organizationId, employeeId, req.body
+    );
+    res.status(201).json({ invitation });
+  } catch (error) {
+    if (error.message === 'You do not have access to this organization') {
+      return res.status(403).json({ error: error.message });
+    }
+    if (error.message === 'Employee not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    if (
+      error.message === 'Employee is already linked to a user' ||
+      error.message === 'Employee has no email' ||
+      error.message === 'Cannot invite an employee who has left'
+    ) {
+      return res.status(409).json({ error: error.message });
+    }
+    if (error.message === 'Role not found in this organization') {
+      return res.status(400).json({ error: error.message });
+    }
+    if (error.message === 'One or more branches do not belong to this organization') {
+      return res.status(400).json({ error: error.message });
+    }
+    console.error('Invite employee error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// ============================================================
 // LIST
 // ============================================================
 
@@ -501,6 +548,7 @@ const replaceBranches = async (req, res) => {
 
 export default {
   createEmployee,
+  inviteEmployee,
   listEmployees,
   getEmployee,
   getHistory,

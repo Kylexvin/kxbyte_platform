@@ -159,6 +159,22 @@ const findMembershipsByUser = async (userId) => {
   });
 };
 
+
+const findMembershipByEmail = async (organizationId, email) => {
+  if (!email) return null;
+  return prisma.membership.findFirst({
+    where: {
+      organizationId,
+      isActive: true,
+      user: { email: { equals: email, mode: 'insensitive' } },
+    },
+    select: {
+      userId: true,
+      user: { select: { email: true } },
+    },
+  });
+};
+
 const updateMembership = async (id, data) => {
   return prisma.membership.update({
     where: { id },
@@ -292,6 +308,7 @@ export default {
   findActiveMembershipWithOrg,
   findMembershipsByOrganization,
   findMembershipsByUser,
+  findMembershipByEmail,
   updateMembership,
   deleteMembership,
   countMembershipsByRole,

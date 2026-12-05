@@ -37,6 +37,7 @@ import publicRoutes from './modules/platform/public/public.routes.js';
 // ============================================================
 
 import productRegistry from './modules/products/index.js';
+import { registerKxWorkListeners } from './modules/products/kxwork/listeners/member.listener.js';
 
 // ============================================================
 // ENVIRONMENT VALIDATION
@@ -269,7 +270,16 @@ export async function initializeProducts() {
   );
   onboardingModule.registerOnboardingHook();
   console.log('[onboarding] activation hook registered');
+
+    onboardingModule.registerOnboardingHook();
+  console.log('[onboarding] activation hook registered');
+
+  registerKxWorkListeners();
+  console.log('[kxwork] member listeners registered');
 }
+
+
+
 
 // ============================================================
 // GLOBAL ERROR HANDLER

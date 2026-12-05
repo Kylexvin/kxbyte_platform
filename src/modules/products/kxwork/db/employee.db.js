@@ -150,6 +150,29 @@ const findManagerChain = async (employeeId, organizationId) => {
   return { chain, cycleDetected: false, brokenManagerId: null };
 };
 
+const findUnlinkedByEmail = async (organizationId, email) => {
+  if (!email) return [];
+  return prisma.kxWorkEmployee.findMany({
+    where: {
+      organizationId,
+      userId: null,
+      deletedAt: null,
+      email: { equals: email, mode: 'insensitive' },
+    },
+    select: { id: true },
+    take: 2,
+  });
+};
+
+// Race-safe: only links if the employee is still unlinked
+const linkUser = async (id, organizationId, userId) => {
+  const result = await prisma.kxWorkEmployee.updateMany({
+    where: { id, organizationId, userId: null, deletedAt: null },
+    data: { userId },
+  });
+  return result.count === 1;
+};
+
 export default {
   createEmployee,
   findEmployeeById,
@@ -159,4 +182,6 @@ export default {
   findEmployeesByOrganization,
   updateEmployee,
   findManagerChain,
+  findUnlinkedByEmail,
+  linkUser,
 };
