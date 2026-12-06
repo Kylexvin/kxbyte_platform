@@ -242,10 +242,63 @@ const updateScheduleParent = async (scheduleId, organizationId, parentData) => {
   });
 };
 
+const findActiveScheduleForScope = async (organizationId, scopeType, scopeId, atDate) => {
+  const where = {
+    organizationId,
+    scopeType,
+    deletedAt: null,
+    isActive: true,
+    effectiveFrom: { lte: atDate },
+    OR: [{ effectiveTo: null }, { effectiveTo: { gte: atDate } }],
+  };
+
+  const field = {
+    BRANCH: 'branchId',
+    DEPARTMENT: 'departmentId',
+    WORKFORCE_GROUP: 'workforceGroupId',
+    EMPLOYEE: 'employeeId',
+  }[scopeType];
+
+  if (scopeType === 'ORG') {
+    where.branchId = null;
+    where.departmentId = null;
+    where.workforceGroupId = null;
+    where.employeeId = null;
+  } else if (field) {
+    where[field] = scopeId;
+  } else {
+    throw new Error('Invalid scopeType');
+  }
+
+  return prisma.kxWorkSchedule.findFirst({
+    where,
+    include: FULL_INCLUDE,
+    orderBy: { effectiveFrom: 'desc' },
+  });
+};
+
+const findActiveSchedulesForBranches = async (organizationId, branchIds, atDate) => {
+  if (!branchIds || branchIds.length === 0) return [];
+  return prisma.kxWorkSchedule.findMany({
+    where: {
+      organizationId,
+      scopeType: 'BRANCH',
+      branchId: { in: branchIds },
+      deletedAt: null,
+      isActive: true,
+      effectiveFrom: { lte: atDate },
+      OR: [{ effectiveTo: null }, { effectiveTo: { gte: atDate } }],
+    },
+    include: FULL_INCLUDE,
+  });
+};
+
 export default {
   createScheduleWithDays,
   findScheduleById,
   findSchedulesByOrganization,
+  findActiveScheduleForScope,
+  findActiveSchedulesForBranches,
   updateScheduleParent,
   replaceScheduleWithDays,
   softDeleteSchedule,

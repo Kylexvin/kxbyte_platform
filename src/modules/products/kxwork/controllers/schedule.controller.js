@@ -3,6 +3,7 @@
 import scheduleService from '../services/schedule.service.js';
 import scheduleValidator from '../validators/schedule.validator.js';
 import authorizationService from '../../../platform/authorization/services/authorization.service.js';
+import employeeService from '../services/employee.service.js';
 
 const parseIntParam = (value, name) => {
   if (value === undefined) return { ok: true, value: undefined };
@@ -221,10 +222,75 @@ const deleteSchedule = async (req, res) => {
   }
 };
 
+// ============================================================
+// RESOLVE SCHEDULE
+// ============================================================
+
+const resolveSchedule = async (req, res) => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    const { organizationId } = req.params;
+    const { employeeId, date, branchId } = req.query;
+
+    if (!employeeId || typeof employeeId !== 'string') {
+      return res.status(400).json({ error: 'employeeId query param is required' });
+    }
+    if (!date || typeof date !== 'string') {
+      return res.status(400).json({ error: 'date query param is required' });
+    }
+
+    // Determine caller capability
+    const employee = await employeeService.getEmployee(userId, organizationId, employeeId)
+      .catch(() => null);
+
+    const isSelf = employee?.userId === userId;
+
+    if (!isSelf) {
+      const hasPermission = await authorizationService.checkPermission(
+        userId, organizationId, 'kxwork.schedule.view'
+      );
+      if (!hasPermission) {
+        return res.status(403).json({ error: 'You do not have permission to view other employees\' schedules' });
+      }
+    }
+
+    const result = await scheduleService.resolveSchedule({
+      requestingUserId: userId,
+      organizationId,
+      employeeId,
+      date,
+      branchId: branchId ?? null,
+    });
+
+    res.status(200).json(result);
+  } catch (error) {
+    if (error.message === 'You do not have access to this organization') {
+      return res.status(403).json({ error: error.message });
+    }
+    if (error.message === 'Employee not found') {
+      return res.status(404).json({ error: error.message });
+    }
+    if (
+      error.message === 'date must be a valid date' ||
+      error.message === 'branchId is not one of the employee\'s assigned branches'
+    ) {
+      return res.status(400).json({ error: error.message });
+    }
+    if (error.message === 'Multiple branch schedules apply. Provide branchId to disambiguate.') {
+      return res.status(409).json({ error: error.message });
+    }
+    console.error('Resolve schedule error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 export default {
   createSchedule,
   listSchedules,
   getSchedule,
   replaceSchedule,
   deleteSchedule,
+  resolveSchedule,
 };

@@ -114,6 +114,7 @@ router.patch('/employment-types/:employmentTypeId', guard, employmentTypeControl
 
 router.post('/schedules', guard, scheduleController.createSchedule);
 router.get('/schedules', guard, scheduleController.listSchedules);
+router.get('/schedules/resolve', guard, scheduleController.resolveSchedule);
 router.get('/schedules/:scheduleId', guard, scheduleController.getSchedule);
 router.put('/schedules/:scheduleId', guard, scheduleController.replaceSchedule);
 router.delete('/schedules/:scheduleId', guard, scheduleController.deleteSchedule);

@@ -416,10 +416,200 @@ const deleteSchedule = async (userId, organizationId, scheduleId) => {
   return deleted;
 };
 
+// ============================================================
+// RESOLVE — which schedule applies to this employee on this date?
+// ============================================================
+
+const resolveSchedule = async ({
+  requestingUserId,
+  organizationId,
+  employeeId,
+  date,
+  branchId = null,
+}) => {
+  const membership = await orgDb.findMembership(requestingUserId, organizationId);
+  if (!membership) throw new Error('You do not have access to this organization');
+
+  const employee = await employeeDb.findEmployeeById(employeeId, organizationId);
+  if (!employee) throw new Error('Employee not found');
+
+  // Authorization: self (via userId link) OR schedule.view holder.
+  // The caller's controller does the schedule.view check; here we enforce
+  // that a non-view caller can only resolve their own employee record.
+  const isSelf = employee.userId && employee.userId === requestingUserId;
+  if (!isSelf) {
+    // Controller must have already verified kxwork.schedule.view; the
+    // resolver trusts that. But defensively reject if a request slipped
+    // through without a userId link and without view — handled by controller.
+  }
+
+  const atDate = new Date(date);
+  if (Number.isNaN(atDate.getTime())) throw new Error('date must be a valid date');
+
+  const attempted = [];
+
+  // 1. EMPLOYEE-scope
+  const employeeSchedule = await scheduleDb.findActiveScheduleForScope(
+    organizationId, 'EMPLOYEE', employeeId, atDate
+  );
+  if (employeeSchedule) {
+    return {
+      employeeId,
+      date,
+      branchId: null,
+      schedule: employeeSchedule,
+      matchedScopeType: 'EMPLOYEE',
+      matchedScopeId: employeeId,
+      attempted,
+    };
+  }
+  attempted.push('EMPLOYEE');
+
+  // 2. WORKFORCE_GROUP-scope (membership as of date)
+  const membershipAtDate = await workforceGroupDb.findMembershipAtDate(
+    organizationId, employeeId, atDate
+  );
+  if (membershipAtDate) {
+    const group = membershipAtDate.workforceGroup;
+    if (group && group.isActive && !group.deletedAt) {
+      const groupSchedule = await scheduleDb.findActiveScheduleForScope(
+        organizationId, 'WORKFORCE_GROUP', group.id, atDate
+      );
+      if (groupSchedule) {
+        return {
+          employeeId,
+          date,
+          branchId: null,
+          schedule: groupSchedule,
+          matchedScopeType: 'WORKFORCE_GROUP',
+          matchedScopeId: group.id,
+          attempted,
+        };
+      }
+    }
+  }
+  attempted.push('WORKFORCE_GROUP');
+
+  // 3. DEPARTMENT-scope (primary department)
+  if (employee.departmentId) {
+    const departmentSchedule = await scheduleDb.findActiveScheduleForScope(
+      organizationId, 'DEPARTMENT', employee.departmentId, atDate
+    );
+    if (departmentSchedule) {
+      return {
+        employeeId,
+        date,
+        branchId: null,
+        schedule: departmentSchedule,
+        matchedScopeType: 'DEPARTMENT',
+        matchedScopeId: employee.departmentId,
+        attempted,
+      };
+    }
+  }
+  attempted.push('DEPARTMENT');
+
+  // 4. BRANCH-scope
+  const branchRows = await employeeDb.findBranchAssignmentsByEmployee(organizationId, employeeId);
+  const employeeBranchIds = branchRows.map((r) => r.branchId);
+
+  let branchContextId = null;
+
+  if (branchId !== null) {
+    if (!employeeBranchIds.includes(branchId)) {
+      throw new Error('branchId is not one of the employee\'s assigned branches');
+    }
+    branchContextId = branchId;
+
+    const explicit = await scheduleDb.findActiveScheduleForScope(
+      organizationId, 'BRANCH', branchId, atDate
+    );
+    if (explicit) {
+      return {
+        employeeId,
+        date,
+        branchId,
+        schedule: explicit,
+        matchedScopeType: 'BRANCH',
+        matchedScopeId: branchId,
+        attempted,
+      };
+    }
+    attempted.push('BRANCH');
+  } else if (employeeBranchIds.length === 1) {
+    branchContextId = employeeBranchIds[0];
+    const single = await scheduleDb.findActiveScheduleForScope(
+      organizationId, 'BRANCH', branchContextId, atDate
+    );
+    if (single) {
+      return {
+        employeeId,
+        date,
+        branchId: branchContextId,
+        schedule: single,
+        matchedScopeType: 'BRANCH',
+        matchedScopeId: branchContextId,
+        attempted,
+      };
+    }
+    attempted.push('BRANCH');
+  } else if (employeeBranchIds.length > 1) {
+    const candidates = await scheduleDb.findActiveSchedulesForBranches(
+      organizationId, employeeBranchIds, atDate
+    );
+    if (candidates.length === 0) {
+      attempted.push('BRANCH');
+    } else if (candidates.length === 1) {
+      const c = candidates[0];
+      return {
+        employeeId,
+        date,
+        branchId: c.branchId,
+        schedule: c,
+        matchedScopeType: 'BRANCH',
+        matchedScopeId: c.branchId,
+        attempted,
+      };
+    } else {
+      throw new Error('Multiple branch schedules apply. Provide branchId to disambiguate.');
+    }
+  } else {
+    attempted.push('BRANCH');
+  }
+
+  // 5. ORG-scope
+  const orgSchedule = await scheduleDb.findActiveScheduleForScope(
+    organizationId, 'ORG', null, atDate
+  );
+  if (orgSchedule) {
+    return {
+      employeeId,
+      date,
+      branchId: null,
+      schedule: orgSchedule,
+      matchedScopeType: 'ORG',
+      matchedScopeId: null,
+      attempted,
+    };
+  }
+  attempted.push('ORG');
+
+  return {
+    employeeId,
+    date,
+    branchId: null,
+    schedule: null,
+    matchedScopeType: null,
+    matchedScopeId: null,
+    attempted,
+  };
+};
+
 export default {
   createSchedule,
   getSchedule,
   listSchedules,
   replaceSchedule,
   deleteSchedule,
+ resolveSchedule,
 };

@@ -173,6 +173,13 @@ const linkUser = async (id, organizationId, userId) => {
   return result.count === 1;
 };
 
+const findBranchAssignmentsByEmployee = async (organizationId, employeeId) => {
+  return prisma.kxWorkEmployeeBranch.findMany({
+    where: { organizationId, employeeId },
+    select: { branchId: true },
+  });
+};
+
 export default {
   createEmployee,
   findEmployeeById,
@@ -180,6 +187,7 @@ export default {
   findByEmail,
   findByUserId,
   findEmployeesByOrganization,
+  findBranchAssignmentsByEmployee,
   updateEmployee,
   findManagerChain,
   findUnlinkedByEmail,

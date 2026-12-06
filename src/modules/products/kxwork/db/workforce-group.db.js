@@ -207,6 +207,22 @@ const countActiveMembers = async (groupId, organizationId) => {
   });
 };
 
+const findMembershipAtDate = async (organizationId, employeeId, atDate) => {
+  return prisma.kxWorkWorkforceGroupMembership.findFirst({
+    where: {
+      organizationId,
+      employeeId,
+      effectiveFrom: { lte: atDate },
+      OR: [{ effectiveTo: null }, { effectiveTo: { gte: atDate } }],
+    },
+    include: {
+      workforceGroup: {
+        select: { id: true, name: true, isActive: true, deletedAt: true },
+      },
+    },
+  });
+};
+
 export default {
   createGroup,
   findGroupById,
@@ -220,4 +236,5 @@ export default {
   assignMember,
   endMembership,
   countActiveMembers,
+  findMembershipAtDate,
 };
