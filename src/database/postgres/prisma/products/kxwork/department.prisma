@@ -20,6 +20,8 @@ model KxWorkDepartment {
   positions KxWorkPosition[]
   employees KxWorkEmployee[] @relation("EmployeePrimaryDepartment")
 
+  schedules KxWorkSchedule[]
+
   isActive       Boolean  @default(true)
 
   createdAt      DateTime @default(now())

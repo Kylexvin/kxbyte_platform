@@ -1,0 +1,94 @@
+// src/database/postgres/prisma/products/kxwork/schedule.prisma
+
+enum KxWorkScheduleScope {
+  ORG
+  BRANCH
+  DEPARTMENT
+  WORKFORCE_GROUP
+  EMPLOYEE
+}
+
+model KxWorkSchedule {
+  id             String   @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name           String
+  description    String?  @db.Text
+
+  scopeType      KxWorkScheduleScope
+
+  branchId       String?
+  branch         Branch?  @relation(fields: [branchId], references: [id], onDelete: Restrict)
+
+  departmentId   String?
+  department     KxWorkDepartment? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+
+  workforceGroupId String?
+  workforceGroup   KxWorkWorkforceGroup? @relation(fields: [workforceGroupId], references: [id], onDelete: Restrict)
+
+  employeeId     String?
+  employee       KxWorkEmployee? @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  effectiveFrom  DateTime
+  effectiveTo    DateTime?
+
+  isActive       Boolean  @default(true)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+
+  days           KxWorkScheduleDay[]
+
+  @@unique([organizationId, id])
+  @@index([organizationId])
+  @@index([organizationId, scopeType])
+  @@index([organizationId, branchId])
+  @@index([organizationId, departmentId])
+  @@index([organizationId, workforceGroupId])
+  @@index([organizationId, employeeId])
+  @@index([organizationId, effectiveFrom, effectiveTo])
+  @@map("kxwork_schedules")
+}
+
+model KxWorkScheduleDay {
+  id              String   @id @default(uuid())
+
+  scheduleId      String
+  schedule        KxWorkSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+
+  dayOfWeek       Int      // 1 = Monday, 7 = Sunday
+
+  startTime       String   // "HH:mm"
+  endTime         String   // "HH:mm" — earlier than startTime means overnight
+
+  expectedMinutes Int
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  breaks          KxWorkScheduleBreak[]
+
+  @@unique([scheduleId, dayOfWeek])
+  @@index([scheduleId])
+  @@map("kxwork_schedule_days")
+}
+
+model KxWorkScheduleBreak {
+  id             String   @id @default(uuid())
+
+  scheduleDayId  String
+  scheduleDay    KxWorkScheduleDay @relation(fields: [scheduleDayId], references: [id], onDelete: Cascade)
+
+  name           String
+  startTime      String   // "HH:mm"
+  endTime        String   // "HH:mm"
+  sortOrder      Int      @default(0)
+
+  createdAt      DateTime @default(now())
+
+  @@index([scheduleDayId])
+  @@map("kxwork_schedule_breaks")
+}

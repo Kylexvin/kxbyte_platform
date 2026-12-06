@@ -38,6 +38,10 @@ model KxWorkEmployee {
   branchAssignments KxWorkEmployeeBranch[]
   history           KxWorkEmploymentHistory[]
 
+  workforceGroupMemberships KxWorkWorkforceGroupMembership[]
+  schedules                 KxWorkSchedule[]
+
+  @@unique([organizationId, userId])
   @@unique([organizationId, id])
   @@unique([organizationId, email])
   @@unique([organizationId, employeeNumber])

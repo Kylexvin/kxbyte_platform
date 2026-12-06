@@ -546,10 +546,36 @@ const replaceBranches = async (req, res) => {
   }
 };
 
+// ============================================================
+// GET MY EMPLOYEE
+// ============================================================
+
+const getMyEmployee = async (req, res) => {
+  try {
+    const userId = req.user?.userId;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    const { organizationId } = req.params;
+
+    const employee = await employeeService.getMyEmployee(userId, organizationId);
+    res.status(200).json({ employee });
+  } catch (error) {
+    if (error.message === 'You do not have access to this organization') {
+      return res.status(403).json({ error: error.message });
+    }
+    if (error.message === 'No employee profile linked to your account') {
+      return res.status(404).json({ error: error.message });
+    }
+    console.error('Get my employee error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
 export default {
   createEmployee,
   inviteEmployee,
   listEmployees,
+  getMyEmployee,
   getEmployee,
   getHistory,
   updateEmployee,

@@ -1,0 +1,49 @@
+// src/database/postgres/prisma/products/kxwork/workforce-group.prisma
+
+model KxWorkWorkforceGroup {
+  id             String   @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  name           String
+  description    String?  @db.Text
+
+  isActive       Boolean  @default(true)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+
+  memberships    KxWorkWorkforceGroupMembership[]
+  schedules      KxWorkSchedule[]
+
+  @@unique([organizationId, id])
+  @@unique([organizationId, name])
+  @@index([organizationId])
+  @@index([organizationId, isActive])
+  @@map("kxwork_workforce_groups")
+}
+
+model KxWorkWorkforceGroupMembership {
+  id             String   @id @default(uuid())
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  workforceGroupId String
+  workforceGroup   KxWorkWorkforceGroup @relation(fields: [workforceGroupId], references: [id], onDelete: Cascade)
+
+  employeeId     String
+  employee       KxWorkEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  effectiveFrom  DateTime
+  effectiveTo    DateTime?
+
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, id])
+  @@index([organizationId, employeeId, effectiveFrom])
+  @@index([organizationId, workforceGroupId])
+  @@map("kxwork_workforce_group_memberships")
+}

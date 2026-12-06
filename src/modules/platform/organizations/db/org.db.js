@@ -224,7 +224,6 @@ const findActiveBranch = async (branchId, organizationId) => {
       id: branchId,
       organizationId,
       isActive: true,
-      deletedAt: null,
     },
   });
 };

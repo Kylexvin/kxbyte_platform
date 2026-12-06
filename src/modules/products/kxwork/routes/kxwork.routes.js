@@ -7,6 +7,8 @@ import departmentController from '../controllers/department.controller.js';
 import employmentTypeController from '../controllers/employment-type.controller.js';
 import positionController from '../controllers/position.controller.js';
 import employeeController from '../controllers/employee.controller.js';
+import workforceGroupController from '../controllers/workforce-group.controller.js';
+import scheduleController from '../controllers/schedule.controller.js';
 
 const router = express.Router({ mergeParams: true });
 
@@ -39,14 +41,16 @@ router.get('/ping', guard, (req, res) => {
 router.post('/employees', guard, employeeController.createEmployee);
 router.post('/employees/:employeeId/invite', guard, employeeController.inviteEmployee);
 router.get('/employees', guard, employeeController.listEmployees);
+
+router.get('/employees/me', guard, employeeController.getMyEmployee);
 router.get('/employees/:employeeId', guard, employeeController.getEmployee);
+
 router.patch('/employees/:employeeId', guard, employeeController.updateEmployee);
 router.get('/employees/:employeeId/history', guard, employeeController.getHistory);
 router.post('/employees/:employeeId/activate', guard, employeeController.activateEmployee);
 router.patch('/employees/:employeeId/state', guard, employeeController.transitionState);
 router.put('/employees/:employeeId/linkUser', guard, employeeController.linkUser);
 router.put('/employees/:employeeId/branches', guard, employeeController.replaceBranches);
-
 
 // ============================================================
 // DEPARTMENTS
@@ -57,6 +61,19 @@ router.get('/departments', guard, departmentController.listDepartments);
 router.get('/departments/:departmentId', guard, departmentController.getDepartment);
 router.patch('/departments/:departmentId', guard, departmentController.updateDepartment);
 router.delete('/departments/:departmentId', guard, departmentController.deleteDepartment);
+
+// ============================================================
+// WORKFORCE GROUPS
+// ============================================================
+
+router.post('/workforce-groups', guard, workforceGroupController.createGroup);
+router.get('/workforce-groups', guard, workforceGroupController.listGroups);
+router.get('/workforce-groups/:groupId', guard, workforceGroupController.getGroup);
+router.patch('/workforce-groups/:groupId', guard, workforceGroupController.updateGroup);
+router.delete('/workforce-groups/:groupId', guard, workforceGroupController.deleteGroup);
+router.get('/workforce-groups/:groupId/members', guard, workforceGroupController.listMembers);
+router.post('/workforce-groups/:groupId/members', guard, workforceGroupController.assignMember);
+router.delete('/workforce-groups/:groupId/members/:employeeId', guard, workforceGroupController.endMembership);
 
 // ============================================================
 // TEAMS
@@ -94,6 +111,12 @@ router.patch('/employment-types/:employmentTypeId', guard, employmentTypeControl
 // ============================================================
 // SCHEDULES
 // ============================================================
+
+router.post('/schedules', guard, scheduleController.createSchedule);
+router.get('/schedules', guard, scheduleController.listSchedules);
+router.get('/schedules/:scheduleId', guard, scheduleController.getSchedule);
+router.put('/schedules/:scheduleId', guard, scheduleController.replaceSchedule);
+router.delete('/schedules/:scheduleId', guard, scheduleController.deleteSchedule);
 
 // ============================================================
 // SHIFTS

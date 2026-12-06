@@ -99,6 +99,57 @@ const permissions = [
     name: 'Manage Employee Branches',
     description: 'Assign employee branch access',
   },
+    // ============================================================
+  // WORKFORCE GROUPS
+  // ============================================================
+  {
+    key: 'kxwork.workforceGroup.create',
+    name: 'Create Workforce Groups',
+    description: 'Create workforce groups',
+  },
+  {
+    key: 'kxwork.workforceGroup.view',
+    name: 'View Workforce Groups',
+    description: 'View workforce groups',
+  },
+  {
+    key: 'kxwork.workforceGroup.update',
+    name: 'Update Workforce Groups',
+    description: 'Modify workforce groups',
+  },
+  {
+    key: 'kxwork.workforceGroup.delete',
+    name: 'Delete Workforce Groups',
+    description: 'Soft-delete workforce groups',
+  },
+  {
+    key: 'kxwork.workforceGroup.manageMembers',
+    name: 'Manage Workforce Group Members',
+    description: 'Assign and remove workforce group members',
+  },
+    // ============================================================
+  // SCHEDULES
+  // ============================================================
+  {
+    key: 'kxwork.schedule.create',
+    name: 'Create Schedules',
+    description: 'Create standard working schedules',
+  },
+  {
+    key: 'kxwork.schedule.view',
+    name: 'View Schedules',
+    description: 'View standard working schedules',
+  },
+  {
+    key: 'kxwork.schedule.update',
+    name: 'Update Schedules',
+    description: 'Modify standard working schedules',
+  },
+  {
+    key: 'kxwork.schedule.delete',
+    name: 'Delete Schedules',
+    description: 'Soft-delete standard working schedules',
+  },
 ];
 
 export default permissions;

@@ -178,6 +178,9 @@ model Organization {
   kxWorkEmploymentHistories KxWorkEmploymentHistory[]
   kxWorkEmployees        KxWorkEmployee[]
   kxWorkEmployeeBranches KxWorkEmployeeBranch[]
+  kxWorkWorkforceGroups           KxWorkWorkforceGroup[]
+  kxWorkWorkforceGroupMemberships KxWorkWorkforceGroupMembership[]
+  kxWorkSchedules                 KxWorkSchedule[]
 
   @@index([ownerId])
   @@index([isInternal])
@@ -1236,6 +1239,7 @@ model Branch {
 
   kxWorkDepartments KxWorkDepartment[]
   kxWorkEmployeeBranches KxWorkEmployeeBranch[]
+  kxWorkSchedules KxWorkSchedule[]
 
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt

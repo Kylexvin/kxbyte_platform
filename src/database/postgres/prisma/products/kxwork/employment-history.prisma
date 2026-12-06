@@ -23,6 +23,7 @@ enum KxWorkHistoryChangeType {
   RESIGNED
   TERMINATED
   ARCHIVED
+  EMPLOYMENT_TYPE_CHANGED
 }
 
 model KxWorkEmploymentHistory {

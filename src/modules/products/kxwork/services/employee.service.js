@@ -394,6 +394,10 @@ const updateTrackedFields = async (userId, organizationId, employeeId, payload) 
     const next = await validateEmploymentType(payload.employmentTypeId, organizationId);
     if (next !== existing.employmentTypeId) {
       employeeUpdate.employmentTypeId = next;
+      changes.push({
+        changeType: 'EMPLOYMENT_TYPE_CHANGED',
+        employmentTypeId: next,
+      });
     }
   }
 
@@ -427,8 +431,7 @@ const updateTrackedFields = async (userId, organizationId, employeeId, payload) 
     resource: 'employee',
     resourceId: employeeId,
     metadata: {
-      changes: changes.map((c) => c.changeType),
-      employmentTypeChanged: employeeUpdate.employmentTypeId !== undefined,
+      changes: changes.map((c) => c.changeType)
     },
   });
 
@@ -629,6 +632,19 @@ const replaceBranches = async (userId, organizationId, employeeId, payload) => {
 };
 
 // ============================================================
+// GET MY EMPLOYEE
+// ============================================================
+
+const getMyEmployee = async (userId, organizationId) => {
+  await requireMembership(userId, organizationId);
+  const employee = await employeeDb.findByUserId(organizationId, userId);
+  if (!employee) {
+    throw new Error('No employee profile linked to your account');
+  }
+  return employeeDb.findEmployeeById(employee.id, organizationId);
+};
+
+// ============================================================
 // EXPORTS
 // ============================================================
 
@@ -644,4 +660,5 @@ export default {
   transitionState,
   linkUser,
   replaceBranches,
+  getMyEmployee,
 };
