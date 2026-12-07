@@ -9,6 +9,9 @@ import positionController from '../controllers/position.controller.js';
 import employeeController from '../controllers/employee.controller.js';
 import workforceGroupController from '../controllers/workforce-group.controller.js';
 import scheduleController from '../controllers/schedule.controller.js';
+import dashboardController from '../controllers/dashboard.controller.js';
+
+
 
 const router = express.Router({ mergeParams: true });
 
@@ -33,6 +36,8 @@ router.get('/ping', guard, (req, res) => {
 // ============================================================
 // ONBOARDING
 // ============================================================
+
+router.get('/dashboard-context', guard, dashboardController.getDashboardContext);
 
 // ============================================================
 // EMPLOYEES

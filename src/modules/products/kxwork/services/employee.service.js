@@ -641,9 +641,10 @@ const getMyEmployee = async (userId, organizationId) => {
   if (!employee) {
     throw new Error('No employee profile linked to your account');
   }
-  return employeeDb.findEmployeeById(employee.id, organizationId);
+  const full = await employeeDb.findEmployeeById(employee.id, organizationId);
+  const directReportsCount = await employeeDb.countDirectReports(employee.id, organizationId);
+  return { ...full, directReportsCount };
 };
-
 // ============================================================
 // EXPORTS
 // ============================================================

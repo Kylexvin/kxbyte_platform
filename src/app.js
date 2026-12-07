@@ -97,6 +97,7 @@ const CLIENT_ORIGINS = [
   process.env.KXINVOICE_REDIRECT_URI,
   process.env.KXCRM_REDIRECT_URI,
   process.env.KXSUITE_REDIRECT_URI,
+  process.env.KXWORK_REDIRECT_URI,        
 ]
   .filter(Boolean)
   .map((u) => new URL(u).origin);

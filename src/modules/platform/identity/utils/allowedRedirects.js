@@ -1,9 +1,4 @@
 // src/modules/platform/identity/utils/allowedRedirects.js
-//
-// Single source of truth for OAuth client → allowed redirect URIs.
-// Each client is an ARRAY because one app can have multiple platform
-// redirects (web callback, mobile deep link, dev proxy, ...).
-// Same client_id serves all platforms — the redirect_uri distinguishes them.
 
 export const VALID_CLIENTS = [
   'kxtill',
@@ -11,6 +6,7 @@ export const VALID_CLIENTS = [
   'kxinvoice',
   'kxcrm',
   'kxsuite',
+  'kxwork',
 ];
 
 export const ALLOWED_REDIRECTS = {
@@ -36,6 +32,11 @@ export const ALLOWED_REDIRECTS = {
 
   kxsuite: [
     process.env.KXSUITE_REDIRECT_URI,
+  ].filter(Boolean),
+
+  kxwork: [
+    process.env.KXWORK_REDIRECT_URI,
+    process.env.KXWORK_MOBILE_REDIRECT_URI,
   ].filter(Boolean),
 };
 

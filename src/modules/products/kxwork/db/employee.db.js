@@ -180,6 +180,17 @@ const findBranchAssignmentsByEmployee = async (organizationId, employeeId) => {
   });
 };
 
+const countDirectReports = async (employeeId, organizationId) => {
+  return prisma.kxWorkEmployee.count({
+    where: {
+      organizationId,
+      managerId: employeeId,
+      deletedAt: null,
+      employmentState: { in: ['DRAFT', 'ACTIVE', 'SUSPENDED'] },
+    },
+  });
+};
+
 export default {
   createEmployee,
   findEmployeeById,
@@ -191,5 +202,6 @@ export default {
   updateEmployee,
   findManagerChain,
   findUnlinkedByEmail,
+  countDirectReports,
   linkUser,
 };
