@@ -94,10 +94,15 @@ const findEmployeesByOrganization = async (organizationId, filters = {}) => {
         department: { select: { id: true, name: true } },
         position: { select: { id: true, name: true } },
         employmentType: { select: { id: true, name: true } },
-        branchAssignments: {
-          include: { branch: { select: { id: true, name: true } } },
+        manager: {
+          select: { id: true, firstName: true, lastName: true, employeeNumber: true },
         },
-      },
+        branchAssignments: {
+          include: {
+            branch: { select: { id: true, name: true } },
+          },
+        },
+      }, 
       orderBy: [
         { employmentState: 'asc' },
         { lastName: 'asc' },
@@ -191,6 +196,24 @@ const countDirectReports = async (employeeId, organizationId) => {
   });
 };
 
+const findPendingInvitationForEmployee = async (organizationId, email) => {
+  if (!email) return null;
+  return prisma.invitation.findFirst({
+    where: {
+      organizationId,
+      email: { equals: email, mode: 'insensitive' },
+      status: 'PENDING',
+      expiresAt: { gt: new Date() },
+    },
+    select: {
+      id: true,
+      email: true,
+      createdAt: true,
+      expiresAt: true,
+    },
+  });
+};
+
 export default {
   createEmployee,
   findEmployeeById,
@@ -198,6 +221,7 @@ export default {
   findByEmail,
   findByUserId,
   findEmployeesByOrganization,
+  findPendingInvitationForEmployee,
   findBranchAssignmentsByEmployee,
   updateEmployee,
   findManagerChain,

@@ -215,7 +215,15 @@ const createEmployee = async (userId, organizationId, payload) => {
     console.error('[KxWork] Auto-link on create failed:', err.message);
   }
 
-  return employeeDb.findEmployeeById(employee.id, organizationId);
+  const fresh = await employeeDb.findEmployeeById(employee.id, organizationId);
+  if (fresh && !fresh.userId) {
+    fresh.pendingInvitation = await employeeDb.findPendingInvitationForEmployee(
+      organizationId, fresh.email
+    );
+  } else if (fresh) {
+    fresh.pendingInvitation = null;
+  }
+  return fresh;
 };
 
 // ============================================================
@@ -271,6 +279,18 @@ const getEmployee = async (userId, organizationId, employeeId) => {
   await requireMembership(userId, organizationId);
   const employee = await employeeDb.findEmployeeById(employeeId, organizationId);
   if (!employee) throw new Error('Employee not found');
+
+  // Attach pending invitation when unlinked, so the UI can distinguish
+  // "never invited" from "invite sent, awaiting acceptance".
+  if (!employee.userId) {
+    employee.pendingInvitation = await employeeDb.findPendingInvitationForEmployee(
+      organizationId,
+      employee.email
+    );
+  } else {
+    employee.pendingInvitation = null;
+  }
+
   return employee;
 };
 

@@ -75,6 +75,11 @@ const permissions = [
     description: 'Create employee records',
   },
   {
+  key: 'kxwork.employee.invite',
+  name: 'Invite Employees',
+  description: 'Send Suite invitations to employee records',
+  },
+  {
     key: 'kxwork.employee.view',
     name: 'View Employees',
     description: 'View employee records',
