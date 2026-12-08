@@ -13,6 +13,7 @@ model User {
   password          String
   firstName         String
   lastName          String
+  avatarUrl         String?
   isEmailVerified   Boolean   @default(false)
   isActive          Boolean   @default(true)
   verifiedAt        DateTime?
